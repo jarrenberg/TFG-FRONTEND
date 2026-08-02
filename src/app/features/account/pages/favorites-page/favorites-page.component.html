@@ -1,0 +1,88 @@
+<div class="dashboard-shell">
+  <header class="topbar">
+    <div class="brand">
+      <div class="brand-icon">↗</div>
+      <div>
+        <h1 style="font-size: 40px;">GiorGioBet</h1>
+      </div>
+    </div>
+
+    <div class="nav-actions">
+      <button routerLink="/dashboard/partidos">Partidos</button>
+      <button routerLink="/dashboard/stats">Estadísticas</button>
+      <button *ngIf="session?.role === 'USER'" routerLink="/dashboard/premium">Premium</button>
+      <button *ngIf="isAdmin" routerLink="/dashboard/admin">ADMIN</button>
+
+      <div class="user-menu" *ngIf="session">
+        <button type="button" class="user-menu-button">
+          {{ session.username }} · {{ session.role }} <span>▾</span>
+        </button>
+
+        <div class="user-dropdown">
+          <button type="button" [routerLink]="['/dashboard', session.username]">Info de la cuenta</button>
+          <button type="button" [routerLink]="['/dashboard', session.username, 'favoritos']">Favoritos</button>
+          <button type="button" (click)="logout()">Cerrar Sesión</button>
+        </div>
+      </div>
+    </div>
+  </header>
+
+  <main class="container account-container favorites-page-container">
+    <section class="account-card favorites-page-card" *ngIf="session">
+      <div class="account-title favorites-title-row">
+        <div>
+          <h2>Partidos favoritos</h2>
+        </div>
+
+        <button type="button" class="secondary-btn" (click)="cargarFavoritos()" [disabled]="loadingFavoritos">
+          {{ loadingFavoritos ? 'Cargando...' : 'Recargar' }}
+        </button>
+      </div>
+
+      <p class="error-message" *ngIf="favoritosErrorMessage">{{ favoritosErrorMessage }}</p>
+      <div class="hint-box" *ngIf="loadingFavoritos">Cargando partidos favoritos...</div>
+
+      <div class="table-wrap favorites-table-wrap" *ngIf="favoritos.length; else sinFavoritos">
+        <table>
+          <thead>
+            <tr>
+              <th>Fecha</th>
+              <th>Competición</th>
+              <th>Local</th>
+              <th>Visitante</th>
+              <th>Resultado</th>
+              <th>Acciones</th>
+            </tr>
+          </thead>
+
+          <tbody>
+            <tr *ngFor="let favorito of favoritos">
+              <td>{{ favorito.partido.fecha | date:'dd/MM/yyyy HH:mm' }}</td>
+              <td>{{ favorito.partido.nombreCompeticion }}</td>
+              <td>{{ getLocalName(favorito.partido) }}</td>
+              <td>{{ getVisitorName(favorito.partido) }}</td>
+              <td>{{ formatMatchResult(favorito.partido) }}</td>
+              <td>
+                <button type="button" class="mini-btn" (click)="verDetalleFavorito(favorito)">Detalles</button>
+                <button type="button" class="mini-btn danger-mini-btn" (click)="eliminarFavorito(favorito)">Quitar</button>
+              </td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+
+      <ng-template #sinFavoritos>
+        <div class="empty-card" *ngIf="!loadingFavoritos">
+          <div class="empty-icon">☆</div>
+          <h3>Aún no tienes partidos favoritos</h3>
+          <p>Entra en el detalle de un partido y pulsa la estrella para guardarlo aquí.</p>
+          <button type="button" routerLink="/dashboard/partidos">Ver partidos</button>
+        </div>
+      </ng-template>
+
+      <div class="button-row account-actions">
+        <button type="button" class="secondary-btn" (click)="volver()">Volver al inicio</button>
+      </div>
+    </section>
+  </main>
+</div>

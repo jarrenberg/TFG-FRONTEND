@@ -1,0 +1,54 @@
+<div class="auth-shell">
+  <header class="topbar">
+    <div class="brand">
+      <div class="brand-icon">↗</div>
+      <div>
+        <h1>GiorGioBet</h1>
+        <p>Registro de usuario</p>
+      </div>
+    </div>
+  </header>
+
+  <main class="auth-content auth-content--compact">
+    <section class="login-card register-card">
+      <div class="login-header">
+        <span class="eyebrow">Crear cuenta</span>
+        <h3>Empieza a analizar apuestas</h3>
+        <p>Regístrate contra tu backend Spring Boot usando el endpoint /api/auth/register.</p>
+      </div>
+
+      <form [formGroup]="form" (ngSubmit)="onSubmit()" class="login-form">
+        <label>
+          <span>Username</span>
+          <input type="text" formControlName="username" placeholder="giorgio23" />
+        </label>
+
+        <label>
+          <span>Email</span>
+          <input type="email" formControlName="email" placeholder="ejemplo@correo.com" />
+        </label>
+
+        <label>
+          <span>Contraseña</span>
+          <input type="password" formControlName="password" placeholder="••••••••" />
+        </label>
+
+        <div class="hint-box">
+          <strong>Requisitos:</strong>
+          <span>username entre 3 y 50, email válido y contraseña de 6 a 72 caracteres.</span>
+        </div>
+
+        <div class="error-box" *ngIf="errorMessage">{{ errorMessage }}</div>
+        <div class="success-box" *ngIf="successMessage">{{ successMessage }}</div>
+
+        <button type="submit" [disabled]="loading || form.invalid">
+          {{ loading ? 'Creando cuenta...' : 'CREAR CUENTA' }}
+        </button>
+      </form>
+
+      <div class="login-footer">
+        <p>¿Ya tienes usuario? <a routerLink="/login">Inicia sesión aquí</a>.</p>
+      </div>
+    </section>
+  </main>
+</div>

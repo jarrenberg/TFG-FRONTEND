@@ -1,0 +1,158 @@
+<div class="dashboard-shell">
+  <header class="topbar">
+    <div class="brand">
+      <div class="brand-icon">↗</div>
+      <div>
+        <h1 style="font-size: 40px;">GiorGioBet</h1>
+      </div>
+    </div>
+
+    <div class="nav-actions">
+      <button routerLink="/dashboard/partidos">Partidos</button>
+      <button routerLink="/dashboard/stats">Estadísticas</button>
+      <button *ngIf="session?.role === 'USER'" class="active-top" routerLink="/dashboard/premium">Premium</button>
+      <button *ngIf="isAdmin" routerLink="/dashboard/admin">ADMIN</button>
+      <div class="user-menu" *ngIf="session">
+        <button type="button" class="user-menu-button">
+          {{ session.username }} · {{ session.role }} <span>▾</span>
+        </button>
+
+        <div class="user-dropdown">
+          <button type="button" [routerLink]="['/dashboard', session.username]">Info de la cuenta</button>
+          <button type="button" [routerLink]="['/dashboard', session.username, 'favoritos']">Favoritos</button>
+          <button type="button" (click)="logout()">Cerrar Sesión</button>
+        </div>
+      </div>
+    </div>
+  </header>
+
+  <main class="container premium-container">
+    <section class="premium-hero">
+      <h2>Elige tu plan</h2>
+      <div class="current-plan-pill">Plan actual: {{ currentPlan }}</div>
+      <div class="current-plan-pill" *ngIf="premiumExpiraEn">Premium activo hasta: {{ premiumExpiraEn | date:'dd/MM/yyyy' }}</div>
+    </section>
+
+    <div class="premium-alert success" *ngIf="successMessage">
+      <span>✓</span>
+      <p>{{ successMessage }}</p>
+      <button type="button" *ngIf="lastInvoice" (click)="descargarUltimaFactura()">Descargar factura otra vez</button>
+    </div>
+
+    <div class="premium-alert error" *ngIf="errorMessage && !selectedPlan">
+      <span>!</span>
+      <p>{{ errorMessage }}</p>
+    </div>
+
+    <section class="pricing-grid">
+      <article class="pricing-card" *ngFor="let plan of plans" [class.featured]="plan.highlighted">
+        <div class="plan-top">
+          <div>
+            <h3>{{ plan.name }}</h3>
+            <p>{{ plan.subtitle }}</p>
+          </div>
+          <span class="popular-badge" *ngIf="plan.highlighted">Popular</span>
+        </div>
+
+        <div class="price-row">
+          <strong>{{ plan.price }} €</strong>
+          <span>/mes</span>
+        </div>
+
+        <button class="plan-button" type="button" (click)="seleccionarPlan(plan)" [disabled]="plan.code !== 'FREE' && (!isUser || loading)">
+          {{ !isUser && plan.code !== 'FREE' ? 'No disponible' : plan.cta }} ↗
+        </button>
+
+        <div class="plan-separator"></div>
+
+        <ul class="features-list">
+          <li *ngFor="let feature of plan.features">
+            <span>✓</span>
+            <p>{{ feature }}</p>
+          </li>
+        </ul>
+
+        <p class="plan-footer">{{ plan.footer }}</p>
+      </article>
+    </section>
+  </main>
+
+  <div class="payment-backdrop" *ngIf="selectedPlan">
+    <section class="payment-modal">
+      <div class="payment-header">
+        <div>
+          <span class="eyebrow">Pago seguro simulado</span>
+          <h2>Contratar {{ selectedPlan.name }}</h2>
+          <p>Importe a pagar: <strong>{{ selectedPlanAmount }} €/mes</strong></p>
+        </div>
+        <button type="button" class="close-modal" (click)="cerrarPago()" [disabled]="loading">×</button>
+      </div>
+
+      <div class="premium-alert error" *ngIf="errorMessage">
+        <span>!</span>
+        <p>{{ errorMessage }}</p>
+      </div>
+
+      <form [formGroup]="checkoutForm" (ngSubmit)="confirmarPago()" class="payment-form">
+        <label>
+          Nombre completo del titular
+          <input type="text" formControlName="nombreTitular" placeholder="Ej. Raquel Aller Cerón">
+          <small *ngIf="checkoutForm.controls.nombreTitular.touched && checkoutForm.controls.nombreTitular.invalid">
+            Introduce el nombre completo del titular.
+          </small>
+        </label>
+
+        <label>
+          DNI/NIE
+          <input type="text" formControlName="dni" placeholder="Ej. 12345678Z">
+          <small *ngIf="checkoutForm.controls.dni.touched && checkoutForm.controls.dni.invalid">
+            Introduce un DNI o NIE con formato válido.
+          </small>
+        </label>
+
+        <label class="full-row">
+          Número de tarjeta
+          <input type="text" formControlName="numeroTarjeta" inputmode="numeric" autocomplete="cc-number" placeholder="Ej. 4539 1488 0343 6467">
+          <small *ngIf="checkoutForm.controls.numeroTarjeta.touched && checkoutForm.controls.numeroTarjeta.invalid">
+            Introduce una tarjeta con entre 12 y 19 dígitos.
+          </small>
+        </label>
+
+        <label>
+          Mes caducidad
+          <input type="number" formControlName="mesCaducidad" min="1" max="12">
+          <small *ngIf="checkoutForm.controls.mesCaducidad.touched && checkoutForm.controls.mesCaducidad.invalid">
+            Mes entre 1 y 12.
+          </small>
+        </label>
+
+        <label>
+          Año caducidad
+          <input type="number" formControlName="anioCaducidad" min="2026">
+          <small *ngIf="checkoutForm.controls.anioCaducidad.touched && checkoutForm.controls.anioCaducidad.invalid">
+            El año no puede estar caducado.
+          </small>
+        </label>
+
+        <label>
+          CVV
+          <input type="password" formControlName="cvv" inputmode="numeric" autocomplete="cc-csc" placeholder="123">
+          <small *ngIf="checkoutForm.controls.cvv.touched && checkoutForm.controls.cvv.invalid">
+            CVV de 3 o 4 dígitos.
+          </small>
+        </label>
+
+        <div class="payment-note full-row">
+          No se guardará el número completo de tarjeta. El backend valida la tarjeta con Luhn, valida DNI/NIE, genera la factura PDF y devuelve un nuevo token con rol PREMIUM.
+        </div>
+
+        <div class="payment-actions full-row">
+          <button type="button" class="secondary-button" (click)="cerrarPago()" [disabled]="loading">Cancelar</button>
+          <button type="submit" class="plan-button" [disabled]="loading">
+            {{ loading ? 'Procesando pago...' : 'Aceptar pago y generar factura' }}
+          </button>
+        </div>
+      </form>
+    </section>
+  </div>
+</div>

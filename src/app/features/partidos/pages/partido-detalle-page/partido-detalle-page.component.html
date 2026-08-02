@@ -1,0 +1,201 @@
+<div class="dashboard-shell">
+  <header class="topbar">
+    <div class="brand">
+      <div class="brand-icon">↗</div>
+      <div>
+        <h1 style="font-size: 40px;">GiorGioBet</h1>
+      </div>
+    </div>
+
+    <div class="nav-actions">
+      <button class="active-top" routerLink="/dashboard/partidos">Partidos</button>
+      <button routerLink="/dashboard/stats">Estadísticas</button>
+      <button *ngIf="session?.role === 'USER'" routerLink="/dashboard/premium">Premium</button>
+      <button *ngIf="isAdmin" routerLink="/dashboard/admin">ADMIN</button>
+      <div class="user-menu" *ngIf="session">
+        <button type="button" class="user-menu-button">
+          {{ session.username }} · {{ session.role }} <span>▾</span>
+        </button>
+
+        <div class="user-dropdown">
+          <button type="button" [routerLink]="['/dashboard', session.username]">Info de la cuenta</button>
+          <button type="button" [routerLink]="['/dashboard', session.username, 'favoritos']">Favoritos</button>
+          <button type="button" (click)="logout()">Cerrar Sesión</button>
+        </div>
+      </div>
+    </div>
+  </header>
+
+  <main class="container partido-detalle-container">
+    <section class="messages">
+      <div class="error-box" *ngIf="errorMessage">{{ errorMessage }}</div>
+      <div class="hint-box" *ngIf="loading">Cargando detalle del partido...</div>
+
+      <div class="empty-state-actions" *ngIf="errorMessage && !loading && !partido">
+        <button type="button" class="secondary-btn empty-return-btn" routerLink="/dashboard/partidos">
+          Volver a partidos
+        </button>
+      </div>
+    </section>
+
+    <section class="content-grid partido-detalle-layout" *ngIf="partido">
+      <article class="panel-card wide-card match-detail-card">
+        <div class="panel-header match-header">
+          <div>
+            <h3>Detalle completo del partido</h3>
+            <p class="favorite-feedback" *ngIf="favoritoMessage">{{ favoritoMessage }}</p>
+          </div>
+
+          <div class="match-header-actions">
+            <button
+              type="button"
+              class="favorite-btn"
+              [class.active]="esFavorito"
+              (click)="toggleFavorito()"
+              [disabled]="loadingFavorito"
+              [attr.aria-label]="esFavorito ? 'Eliminar partido de favoritos' : 'Guardar partido como favorito'"
+              [title]="esFavorito ? 'Eliminar de favoritos' : 'Guardar como favorito'"
+            >
+              <span>{{ esFavorito ? '★' : '☆' }}</span>
+            </button>
+            <button class="secondary-btn" (click)="volver()">Volver</button>
+          </div>
+        </div>
+
+        <section class="match-hero">
+          <article class="team-card local-team">
+            <div class="team-logo-wrap">
+              <img *ngIf="getLocalLogo(); else localLogoFallback" class="team-logo" [src]="getLocalLogo()"
+                [alt]="'Logo de ' + getLocalName()" (error)="onLogoError($event)" />
+              <ng-template #localLogoFallback>
+                <div class="team-logo-fallback">{{ getTeamInitial(getLocalName()) }}</div>
+              </ng-template>
+            </div>
+            <p>Equipo local</p>
+            <strong>{{ getLocalName() }}</strong>
+          </article>
+
+          <article class="score-card">
+            <span class="score-label">Resultado final</span>
+            <div class="score-main">
+              <strong>{{ formatMatchGoal(partido.golesLocalFinal ?? null) }}</strong>
+              <span>-</span>
+              <strong>{{ formatMatchGoal(partido.golesVisitanteFinal ?? null) }}</strong>
+            </div>
+            <div class="halftime-pill">
+              Descanso: {{ formatMatchGoal(partido.golesLocalHalftime ?? null) }} - {{ formatMatchGoal(partido.golesVisitanteHalftime ?? null) }}
+            </div>
+            <p>{{ partido.fecha | date:'dd/MM/yyyy HH:mm' }}</p>
+          </article>
+
+          <article class="team-card visitor-team">
+            <div class="team-logo-wrap">
+              <img *ngIf="getVisitorLogo(); else visitorLogoFallback" class="team-logo" [src]="getVisitorLogo()"
+                [alt]="'Logo de ' + getVisitorName()" (error)="onLogoError($event)" />
+              <ng-template #visitorLogoFallback>
+                <div class="team-logo-fallback">{{ getTeamInitial(getVisitorName()) }}</div>
+              </ng-template>
+            </div>
+            <p>Equipo visitante</p>
+            <strong>{{ getVisitorName() }}</strong>
+          </article>
+        </section>
+
+
+        <section class="prediction-section" *ngIf="isPremiumOrAdmin; else prediccionDetalleBloqueada">
+          <div class="prediction-header">
+            <div>
+              <h3>Predicción del partido</h3>
+            </div>
+          </div>
+
+          <div class="hint-box" *ngIf="loadingPrediccion">Calculando predicción con el algoritmo del backend...</div>
+          <div class="error-box" *ngIf="errorPrediccion">{{ errorPrediccion }}</div>
+
+          <article class="prediction-detail-card" *ngIf="prediccion" [ngClass]="getPredictionClass()">
+            <div class="prediction-winner">
+              <span>Pronóstico final</span>
+              <strong>{{ prediccion.prediccion }}</strong>
+              <p>
+                Score interno: {{ formatScore(prediccion.scoreLocal) }} - {{ formatScore(prediccion.scoreVisitante) }}
+              </p>
+            </div>
+
+            <div class="prediction-bars">
+              <div class="prediction-row">
+                <div class="prediction-row-label">
+                  <span>{{ prediccion.equipoLocal }}</span>
+                  <strong>{{ prediccion.probabilidadVictoriaLocal }}</strong>
+                </div>
+                <div class="bar-track">
+                  <div class="bar-fill" [style.width.%]="getProbabilityValue(prediccion.probabilidadVictoriaLocal)">
+                  </div>
+                </div>
+              </div>
+
+              <div class="prediction-row">
+                <div class="prediction-row-label">
+                  <span>Empate</span>
+                  <strong>{{ prediccion.probabilidadEmpate }}</strong>
+                </div>
+                <div class="bar-track">
+                  <div class="bar-fill draw-fill" [style.width.%]="getProbabilityValue(prediccion.probabilidadEmpate)">
+                  </div>
+                </div>
+              </div>
+
+              <div class="prediction-row">
+                <div class="prediction-row-label">
+                  <span>{{ prediccion.equipoVisitante }}</span>
+                  <strong>{{ prediccion.probabilidadVictoriaVisitante }}</strong>
+                </div>
+                <div class="bar-track">
+                  <div class="bar-fill visitor-fill"
+                    [style.width.%]="getProbabilityValue(prediccion.probabilidadVictoriaVisitante)"></div>
+                </div>
+              </div>
+            </div>
+          </article>
+        </section>
+
+        <ng-template #prediccionDetalleBloqueada>
+          <section class="premium-locked-card compact-lock-card prediction-locked-detail">
+            <div class="locked-preview" aria-hidden="true">
+              <article></article>
+              <article></article>
+            </div>
+            <div class="locked-content">
+              <span class="locked-icon">🔒</span>
+              <span class="eyebrow">Función premium</span>
+              <h3>Las predicciones son una función Premium</h3>
+              <p>Actualiza tu cuenta para ver el pronóstico del partido y sus probabilidades.</p>
+              <button routerLink="/dashboard/premium">Ver planes Premium</button>
+            </div>
+          </section>
+        </ng-template>
+
+        <section class="match-info-grid">
+          <article>
+            <span>Competición</span>
+            <strong>{{ partido.nombreCompeticion || 'No disponible' }}</strong>
+          </article>
+
+          <article>
+            <span>Temporada</span>
+            <strong>{{ partido.temporada || 'No disponible' }}</strong>
+          </article>
+
+          <article>
+            <span>País</span>
+            <strong>{{ partido.pais || 'No disponible' }}</strong>
+          </article>
+
+          <article>
+            <span>Estadio</span>
+            <strong>{{ partido.nombreEstadio || 'No disponible' }}</strong>
+          </article>
+        </section>
+      </article>
+    </section>
+  </main>
+</div>

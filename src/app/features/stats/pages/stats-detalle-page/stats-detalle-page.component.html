@@ -1,0 +1,360 @@
+<div class="dashboard-shell">
+  <header class="topbar">
+    <div class="brand">
+      <div class="brand-icon">↗</div>
+      <div>
+        <h1 style="font-size: 40px;">GiorGioBet</h1>
+      </div>
+    </div>
+
+    <div class="nav-actions">
+      <button routerLink="/dashboard/partidos">Partidos</button>
+      <button class="active-top" routerLink="/dashboard/stats">Estadísticas</button>
+      <button *ngIf="session?.role === 'USER'" routerLink="/dashboard/premium">Premium</button>
+      <button *ngIf="isAdmin" routerLink="/dashboard/admin">ADMIN</button>
+      <div class="user-menu" *ngIf="session">
+        <button type="button" class="user-menu-button">
+          {{ session.username }} · {{ session.role }} <span>▾</span>
+        </button>
+
+        <div class="user-dropdown">
+          <button type="button" [routerLink]="['/dashboard', session.username]">Info de la cuenta</button>
+          <button type="button" [routerLink]="['/dashboard', session.username, 'favoritos']">Favoritos</button>
+          <button type="button" (click)="logout()">Cerrar Sesión</button>
+        </div>
+      </div>
+    </div>
+  </header>
+
+  <main class="container stats-detalle-container">
+    <section class="messages">
+      <div class="error-box" *ngIf="errorMessage">{{ errorMessage }}</div>
+      <div class="hint-box" *ngIf="loading">Cargando detalle del equipo...</div>
+
+      <div class="empty-state-actions" *ngIf="errorMessage && !loading && !estadisticasEquipo && isPremiumOrAdmin">
+        <button type="button" class="secondary-btn empty-return-btn" routerLink="/dashboard/stats">
+          Volver a estadísticas
+        </button>
+      </div>
+    </section>
+
+    <section class="premium-locked-card" *ngIf="!isPremiumOrAdmin">
+      <div class="locked-preview" aria-hidden="true">
+        <article></article>
+        <article></article>
+        <article></article>
+      </div>
+      <div class="locked-content">
+        <span class="locked-icon">🔒</span>
+        <span class="eyebrow">Función premium</span>
+        <h3>Las predicciones y estadísticas avanzadas son una función Premium</h3>
+        <p>Actualiza tu cuenta a Premium para consultar el detalle estadístico de equipos, golaveras, forma reciente y rendimiento como local o visitante.</p>
+        <button routerLink="/dashboard/premium">Ver planes Premium</button>
+      </div>
+    </section>
+
+    <section class="content-grid stats-detalle-layout" *ngIf="isPremiumOrAdmin && estadisticasEquipo">
+      <article class="panel-card wide-card stats-detail-card">
+        <div class="panel-header stats-header">
+          <div>
+            <h3>Detalle estadístico del equipo</h3>
+          </div>
+          <button class="secondary-btn" (click)="volver()">Volver</button>
+        </div>
+
+        <section class="team-stats-hero">
+          <article class="team-profile-card">
+            <div class="team-logo-wrap">
+              <img
+                *ngIf="getTeamLogo(); else teamLogoFallback"
+                class="team-logo"
+                [src]="getTeamLogo()"
+                [alt]="'Logo de ' + getTeamName()"
+                (error)="onLogoError($event)"
+              />
+              <ng-template #teamLogoFallback>
+                <div class="team-logo-fallback">{{ getTeamInitial(getTeamName()) }}</div>
+              </ng-template>
+            </div>
+
+            <p>Equipo seleccionado</p>
+            <strong>{{ getTeamName() }}</strong>
+          </article>
+
+          <article class="main-stat-card">
+            <span class="stat-label">Golaveras total</span>
+            <div class="main-stat-value" [ngClass]="getGoalDifferenceClass(estadisticasEquipo.golaveras)">
+              <strong>{{ getSignedNumber(estadisticasEquipo.golaveras) }}</strong>
+            </div>
+            <p>{{ estadisticasEquipo.golesFavor ?? 0 }} a favor · {{ estadisticasEquipo.golesContra ?? 0 }} en contra</p>
+          </article>
+        </section>
+
+        <section class="stats-result-grid main-result-grid">
+          <article>
+            <span>Partidos jugados</span>
+            <strong>{{ estadisticasEquipo.partidosJugados ?? 0 }}</strong>
+            <small>{{ estadisticasEquipo.partidosLocal ?? 0 }} local · {{ estadisticasEquipo.partidosVisitante ?? 0 }} visitante</small>
+          </article>
+
+          <article>
+            <span>Puntos</span>
+            <strong>{{ estadisticasEquipo.puntos ?? 0 }}</strong>
+            <small>{{ (estadisticasEquipo.puntosPorPartido ?? 0) | number:'1.2-2' }} puntos por partido</small>
+          </article>
+
+          <article>
+            <span>Media goleadora</span>
+            <strong>{{ estadisticasEquipo.mediaGolesPorPartido | number:'1.2-2' }}</strong>
+            <small>goles por partido</small>
+          </article>
+        </section>
+
+        <section class="stats-section">
+          <div class="section-title">
+            <h4>Resultados totales</h4>
+          </div>
+
+          <div class="stats-result-grid">
+            <article>
+              <span>Victorias</span>
+              <strong class="success">{{ estadisticasEquipo.victorias ?? 0 }}</strong>
+              <small>{{ estadisticasEquipo.porcentajeVictorias | number:'1.2-2' }}%</small>
+            </article>
+
+            <article>
+              <span>Empates</span>
+              <strong class="warning">{{ estadisticasEquipo.empates ?? 0 }}</strong>
+              <small>{{ estadisticasEquipo.porcentajeEmpates | number:'1.2-2' }}%</small>
+            </article>
+
+            <article>
+              <span>Derrotas</span>
+              <strong class="danger">{{ estadisticasEquipo.derrotas ?? 0 }}</strong>
+              <small>{{ estadisticasEquipo.porcentajeDerrotas | number:'1.2-2' }}%</small>
+            </article>
+          </div>
+        </section>
+
+        <section class="stats-section">
+          <div class="section-title">
+            <h4>Rendimiento por condición</h4>
+          </div>
+
+          <div class="split-stats-grid">
+            <article class="split-card">
+              <h5>Jugando como local</h5>
+              <div class="split-main">
+                <span>Golaveras</span>
+                <strong [ngClass]="getGoalDifferenceClass(estadisticasEquipo.golaverasLocal)">
+                  {{ getSignedNumber(estadisticasEquipo.golaverasLocal) }}
+                </strong>
+              </div>
+              <div class="mini-stat-list">
+                <p><span>Partidos</span><strong>{{ estadisticasEquipo.partidosLocal ?? 0 }}</strong></p>
+                <p><span>V/E/D</span><strong>{{ estadisticasEquipo.victoriasLocal ?? 0 }}/{{ estadisticasEquipo.empatesLocal ?? 0 }}/{{ estadisticasEquipo.derrotasLocal ?? 0 }}</strong></p>
+                <p><span>Goles</span><strong>{{ estadisticasEquipo.golesFavorLocal ?? 0 }} - {{ estadisticasEquipo.golesContraLocal ?? 0 }}</strong></p>
+                <p><span>Media GF</span><strong>{{ (estadisticasEquipo.mediaGolesFavorLocal ?? 0) | number:'1.2-2' }}</strong></p>
+                <p><span>Media GC</span><strong>{{ (estadisticasEquipo.mediaGolesContraLocal ?? 0) | number:'1.2-2' }}</strong></p>
+                <p><span>% Victorias</span><strong>{{ (estadisticasEquipo.porcentajeVictoriasLocal ?? 0) | number:'1.2-2' }}%</strong></p>
+              </div>
+            </article>
+
+            <article class="split-card">
+              <h5>Jugando como visitante</h5>
+              <div class="split-main">
+                <span>Golaveras</span>
+                <strong [ngClass]="getGoalDifferenceClass(estadisticasEquipo.golaverasVisitante)">
+                  {{ getSignedNumber(estadisticasEquipo.golaverasVisitante) }}
+                </strong>
+              </div>
+              <div class="mini-stat-list">
+                <p><span>Partidos</span><strong>{{ estadisticasEquipo.partidosVisitante ?? 0 }}</strong></p>
+                <p><span>V/E/D</span><strong>{{ estadisticasEquipo.victoriasVisitante ?? 0 }}/{{ estadisticasEquipo.empatesVisitante ?? 0 }}/{{ estadisticasEquipo.derrotasVisitante ?? 0 }}</strong></p>
+                <p><span>Goles</span><strong>{{ estadisticasEquipo.golesFavorVisitante ?? 0 }} - {{ estadisticasEquipo.golesContraVisitante ?? 0 }}</strong></p>
+                <p><span>Media GF</span><strong>{{ (estadisticasEquipo.mediaGolesFavorVisitante ?? 0) | number:'1.2-2' }}</strong></p>
+                <p><span>Media GC</span><strong>{{ (estadisticasEquipo.mediaGolesContraVisitante ?? 0) | number:'1.2-2' }}</strong></p>
+                <p><span>% Victorias</span><strong>{{ (estadisticasEquipo.porcentajeVictoriasVisitante ?? 0) | number:'1.2-2' }}%</strong></p>
+              </div>
+            </article>
+          </div>
+        </section>
+
+        <section class="stats-section">
+          <div class="section-title">
+            <h4>Forma, racha y patrones de partido</h4>
+          </div>
+
+          <div class="trend-grid">
+            <article>
+              <span>Forma últimos 5</span>
+              <div class="form-badges" *ngIf="getFormaUltimosCinco().length; else sinForma">
+                <strong *ngFor="let result of getFormaUltimosCinco()" [ngClass]="getFormResultClass(result)">{{ result }}</strong>
+              </div>
+              <ng-template #sinForma>
+                <p>Sin datos</p>
+              </ng-template>
+              <small>{{ getPuntosUltimosCincoJugados() }} puntos en los últimos 5 jugados</small>
+            </article>
+
+            <article>
+              <span>Racha actual</span>
+              <strong>{{ estadisticasEquipo.rachaActual || 'Sin datos' }}</strong>
+              <small>Según los partidos más recientes</small>
+            </article>
+
+            <article>
+              <span>Mayor victoria</span>
+              <strong>{{ formatTextoConFechaEsp(estadisticasEquipo.mayorVictoria) }}</strong>
+              <small>Mejor diferencia a favor</small>
+            </article>
+
+            <article>
+              <span>Mayor derrota</span>
+              <strong>{{ formatTextoConFechaEsp(estadisticasEquipo.mayorDerrota) }}</strong>
+              <small>Peor diferencia en contra</small>
+            </article>
+          </div>
+
+          <div class="percentage-grid">
+            <article>
+              <span>Marca en sus partidos</span>
+              <strong>{{ (estadisticasEquipo.porcentajePartidosMarcando ?? 0) | number:'1.2-2' }}%</strong>
+            </article>
+
+            <article>
+              <span>Encaja goles</span>
+              <strong>{{ (estadisticasEquipo.porcentajePartidosEncajando ?? 0) | number:'1.2-2' }}%</strong>
+            </article>
+
+            <article>
+              <span>Portería a cero</span>
+              <strong>{{ (estadisticasEquipo.porcentajePorteriaCero ?? 0) | number:'1.2-2' }}%</strong>
+            </article>
+
+            <article>
+              <span>Ambos marcan</span>
+              <strong>{{ (estadisticasEquipo.porcentajeAmbosMarcan ?? 0) | number:'1.2-2' }}%</strong>
+            </article>
+
+            <article>
+              <span>Más de 2.5 goles</span>
+              <strong>{{ (estadisticasEquipo.porcentajeMasDosCincoGoles ?? 0) | number:'1.2-2' }}%</strong>
+            </article>
+          </div>
+        </section>
+      </article>
+
+      <aside class="sidebar-stack">
+        <article class="panel-card compact-summary-card">
+          <span class="eyebrow">Resumen técnico</span>
+          <h3>Datos principales</h3>
+          <div class="mini-stat-list summary-list">
+            <p><span>GF/GC</span><strong>{{ estadisticasEquipo.golesFavor ?? 0 }} / {{ estadisticasEquipo.golesContra ?? 0 }}</strong></p>
+            <p><span>Golaveras</span><strong [ngClass]="getGoalDifferenceClass(estadisticasEquipo.golaveras)">{{ getSignedNumber(estadisticasEquipo.golaveras) }}</strong></p>
+            <p><span>Puntos</span><strong>{{ estadisticasEquipo.puntos ?? 0 }}</strong></p>
+            <p><span>Forma</span><strong>{{ getFormaUltimosCinco().join('-') || 'Sin datos' }}</strong></p>
+          </div>
+        </article>
+
+
+      </aside>
+    </section>
+
+    <section class="panel-card wide-card related-matches-card" *ngIf="isPremiumOrAdmin && estadisticasEquipo">
+      <div class="panel-header">
+        <div>
+          <h3>Partidos relacionados con el equipo</h3>
+        </div>
+      </div>
+
+      <div class="table-wrap" *ngIf="partidosEquipo.length > 0; else sinPartidos">
+        <table>
+          <thead>
+            <tr>
+              <th>Fecha</th>
+              <th>Local</th>
+              <th>Visitante</th>
+              <th>Resultado</th>
+              <th>Detalles</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr *ngFor="let partido of partidosEquipo">
+              <td>{{ partido.fecha | date:'dd/MM/yyyy HH:mm' }}</td>
+              <td>{{ getLocalName(partido) }}</td>
+              <td>{{ getVisitorName(partido) }}</td>
+              <td>{{ formatMatchResult(partido) }}</td>
+              <td>
+                <button class="secondary-btn" (click)="verDetallePartido(partido.id)">Detalles</button>
+              </td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+
+      <nav class="pagination-bar" *ngIf="partidosEquipo.length">
+        <button
+          class="pagination-btn"
+          (click)="pageChangePartidosEquipo(0)"
+          [disabled]="currentPartidosEquipoPage === 0 || loading"
+          title="Primera página"
+        >««</button>
+
+        <button
+          class="pagination-btn"
+          (click)="pageChangePartidosEquipo(currentPartidosEquipoPage - 1)"
+          [disabled]="currentPartidosEquipoPage === 0 || loading"
+          title="Página anterior"
+        >«</button>
+
+        <button
+          class="pagination-btn"
+          *ngIf="getPartidosEquipoPages().length > 0 && getPartidosEquipoPages()[0] > 0"
+          (click)="pageChangePartidosEquipo(getPartidosEquipoPages()[0] - 1)"
+          [disabled]="loading"
+        >...</button>
+
+        <button
+          class="pagination-btn"
+          *ngFor="let p of getPartidosEquipoPages()"
+          [class.active]="p === currentPartidosEquipoPage"
+          (click)="pageChangePartidosEquipo(p)"
+          [disabled]="loading"
+        >
+          {{ p + 1 }}
+        </button>
+
+        <button
+          class="pagination-btn"
+          *ngIf="getPartidosEquipoPages().length > 0 && getPartidosEquipoPages()[getPartidosEquipoPages().length - 1] < totalPartidosEquipoPages - 1"
+          (click)="pageChangePartidosEquipo(getPartidosEquipoPages()[getPartidosEquipoPages().length - 1] + 1)"
+          [disabled]="loading"
+        >...</button>
+
+        <button
+          class="pagination-btn"
+          (click)="pageChangePartidosEquipo(currentPartidosEquipoPage + 1)"
+          [disabled]="currentPartidosEquipoPage >= totalPartidosEquipoPages - 1 || loading"
+          title="Página siguiente"
+        >»</button>
+
+        <button
+          class="pagination-btn"
+          (click)="pageChangePartidosEquipo(totalPartidosEquipoPages - 1)"
+          [disabled]="currentPartidosEquipoPage >= totalPartidosEquipoPages - 1 || loading"
+          title="Última página"
+        >»»</button>
+
+        <span class="pagination-info">
+          {{ currentPartidosEquipoPage + 1 }} / {{ totalPartidosEquipoPages || 1 }}
+          <span *ngIf="totalPartidosEquipoElements"> · {{ partidosEquipoPageSize }} por página</span>
+        </span>
+      </nav>
+
+      <ng-template #sinPartidos>
+        <div class="hint-box">No hay partidos disponibles para este equipo.</div>
+      </ng-template>
+    </section>
+  </main>
+</div>

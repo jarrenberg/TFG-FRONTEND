@@ -1,0 +1,184 @@
+<div class="dashboard-shell">
+  <header class="topbar">
+    <div class="brand">
+      <div class="brand-icon">↗</div>
+      <div>
+        <h1 style="font-size: 40px;">GiorGioBet</h1>
+      </div>
+    </div>
+
+    <div class="nav-actions">
+      <button routerLink="/dashboard/partidos">Partidos</button>
+      <button routerLink="/dashboard/stats">Estadísticas</button>
+      <button *ngIf="session?.role === 'USER'" routerLink="/dashboard/premium">Premium</button>
+      <button *ngIf="isAdmin" routerLink="/dashboard/admin">ADMIN</button>
+
+      <div class="user-menu" *ngIf="session">
+        <button type="button" class="user-menu-button">
+          {{ session.username }} · {{ session.role }} <span>▾</span>
+        </button>
+
+        <div class="user-dropdown">
+          <button type="button" [routerLink]="['/dashboard', session.username]">Info de la cuenta</button>
+          <button type="button" [routerLink]="['/dashboard', session.username, 'favoritos']">Favoritos</button>
+          <button type="button" (click)="logout()">Cerrar Sesión</button>
+        </div>
+      </div>
+    </div>
+  </header>
+
+  <main class="container account-container">
+    <section class="account-card" *ngIf="session">
+      <button type="button" class="secondary-btn account-top-return-btn" (click)="volver()">Volver al inicio</button>
+
+      <div class="account-avatar">
+        {{ session.username.charAt(0).toUpperCase() }}
+      </div>
+
+      <div class="account-title">
+        <span class="eyebrow">Info de la cuenta</span>
+        <h2>{{ session.username }}</h2>
+      </div>
+
+      <div class="account-data-grid">
+        <article>
+          <p>Email</p>
+          <strong>{{ session.email }}</strong>
+        </article>
+
+        <article>
+          <p>Role</p>
+          <strong>{{ session.role }}</strong>
+        </article>
+
+        <article>
+          <p>Username</p>
+          <strong>{{ session.username }}</strong>
+        </article>
+      </div>
+
+      <div class="button-row account-actions">
+        <button type="button" class="secondary-btn" (click)="togglePasswordForm()">
+          {{ showPasswordForm ? 'Ocultar cambio de contraseña' : 'Cambiar contraseña' }}
+        </button>
+        <button type="button" class="logout-btn" (click)="logout()">Cerrar Sesión</button>
+      </div>
+
+
+      <section class="invoices-panel">
+        <div class="invoices-header">
+          <div>
+            <span class="eyebrow">Facturas</span>
+            <h3>Mis facturas disponibles</h3>
+            <p>Desde aquí puedes volver a descargar las facturas PDF generadas al comprar un plan premium.</p>
+          </div>
+
+          <button type="button" class="secondary-btn" (click)="loadInvoices()" [disabled]="loadingInvoices">
+            {{ loadingInvoices ? 'Cargando...' : 'Actualizar' }}
+          </button>
+        </div>
+
+        <p class="error-message" *ngIf="invoiceErrorMessage">{{ invoiceErrorMessage }}</p>
+
+        <div class="invoice-empty" *ngIf="!loadingInvoices && invoices.length === 0 && !invoiceErrorMessage">
+          <div class="empty-icon">📄</div>
+          <h4>Aún no tienes facturas guardadas</h4>
+          <p>Cuando compres un plan premium, el PDF se guardará y aparecerá en esta lista.</p>
+        </div>
+
+        <div class="table-wrap invoices-table-wrap" *ngIf="invoices.length > 0">
+          <table class="invoices-table">
+            <thead>
+              <tr>
+                <th>Nº factura</th>
+                <th>Plan</th>
+                <th>Importe</th>
+                <th>Fecha</th>
+                <th>Descarga</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr *ngFor="let invoice of invoices">
+                <td>{{ invoice.invoiceNumber }}</td>
+                <td>{{ invoice.plan }}</td>
+                <td>{{ invoice.amount | currency:'EUR':'symbol':'1.2-2' }}</td>
+                <td>{{ invoice.fechaCreacion | date:'dd/MM/yyyy HH:mm' }}</td>
+                <td>
+                  <button
+                    type="button"
+                    class="mini-btn"
+                    (click)="downloadInvoice(invoice)"
+                    [disabled]="downloadingInvoiceNumber === invoice.invoiceNumber"
+                  >
+                    {{ downloadingInvoiceNumber === invoice.invoiceNumber ? 'Descargando...' : 'Descargar PDF' }}
+                  </button>
+                </td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </section>
+
+      <section class="password-panel" *ngIf="showPasswordForm">
+        <div class="password-panel-header">
+          <span class="eyebrow">Seguridad</span>
+          <h3>Cambiar contraseña</h3>
+          <p>Introduce tu contraseña actual y la nueva contraseña que quieres usar.</p>
+        </div>
+
+        <form [formGroup]="passwordForm" (ngSubmit)="changePassword()" class="password-form">
+          <label>
+            <span>Contraseña actual</span>
+            <input
+              type="password"
+              formControlName="currentPassword"
+              autocomplete="current-password"
+              placeholder="Escribe tu contraseña actual"
+            />
+            <small *ngIf="passwordForm.controls.currentPassword.touched && passwordForm.controls.currentPassword.invalid">
+              La contraseña actual es obligatoria y debe tener entre 6 y 72 caracteres.
+            </small>
+          </label>
+
+          <label>
+            <span>Nueva contraseña</span>
+            <input
+              type="password"
+              formControlName="newPassword"
+              autocomplete="new-password"
+              placeholder="Escribe la nueva contraseña"
+            />
+            <small *ngIf="passwordForm.controls.newPassword.touched && passwordForm.controls.newPassword.invalid">
+              La nueva contraseña debe tener entre 6 y 72 caracteres.
+            </small>
+          </label>
+
+          <label>
+            <span>Confirmar nueva contraseña</span>
+            <input
+              type="password"
+              formControlName="confirmNewPassword"
+              autocomplete="new-password"
+              placeholder="Repite la nueva contraseña"
+            />
+            <small *ngIf="passwordForm.controls.confirmNewPassword.touched && passwordForm.controls.confirmNewPassword.invalid">
+              Confirma la nueva contraseña con entre 6 y 72 caracteres.
+            </small>
+          </label>
+
+          <p class="success-message" *ngIf="passwordSuccessMessage">{{ passwordSuccessMessage }}</p>
+          <p class="error-message" *ngIf="passwordErrorMessage">{{ passwordErrorMessage }}</p>
+
+          <div class="button-row password-actions">
+            <button type="submit" [disabled]="changingPassword">
+              {{ changingPassword ? 'Guardando...' : 'Guardar nueva contraseña' }}
+            </button>
+            <button type="button" class="secondary-btn" (click)="togglePasswordForm()" [disabled]="changingPassword">
+              Cancelar
+            </button>
+          </div>
+        </form>
+      </section>
+    </section>
+  </main>
+</div>

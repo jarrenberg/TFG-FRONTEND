@@ -1,0 +1,178 @@
+<div class="dashboard-shell">
+  <header class="topbar">
+    <div class="brand">
+      <div class="brand-icon">↗</div>
+      <div>
+        <h1 style="font-size: 40px;">GiorGioBet</h1>
+      </div>
+    </div>
+
+    <div class="nav-actions">
+      <button class="active-top" routerLink="/dashboard/partidos">Partidos</button>
+      <button routerLink="/dashboard/stats">Estadísticas</button>
+      <button *ngIf="session?.role === 'USER'" routerLink="/dashboard/premium">Premium</button>
+      <button *ngIf="isAdmin" routerLink="/dashboard/admin">ADMIN</button>
+      <div class="user-menu" *ngIf="session">
+        <button type="button" class="user-menu-button">
+          {{ session.username }} · {{ session.role }} <span>▾</span>
+        </button>
+
+        <div class="user-dropdown">
+          <button type="button" [routerLink]="['/dashboard', session.username]">Info de la cuenta</button>
+          <button type="button" [routerLink]="['/dashboard', session.username, 'favoritos']">Favoritos</button>
+          <button type="button" (click)="logout()">Cerrar Sesión</button>
+        </div>
+      </div>
+    </div>
+  </header>
+
+  <main class="container">
+    <section class="messages">
+      <div class="success-box" *ngIf="successMessage">{{ successMessage }}</div>
+      <div class="error-box" *ngIf="errorMessage">{{ errorMessage }}</div>
+      <div class="hint-box" *ngIf="loading">Procesando petición contra el backend...</div>
+    </section>
+
+    <section class="content-grid">
+      <article class="panel-card wide-card">
+        <div class="panel-header">
+          <div>
+            <h2>Listado de partidos</h2>
+          </div>
+          <button class="secondary-btn" (click)="cargarPartidos()" [disabled]="loading">Recargar</button>
+        </div>
+
+        <div class="season-filter-card">
+          <label class="season-select-field">
+            <span>Filtrar por temporada</span>
+            <select [(ngModel)]="temporadaSeleccionada" (ngModelChange)="aplicarFiltroTemporada()" [disabled]="loading">
+              <option [ngValue]="null">Todas las temporadas</option>
+              <option *ngFor="let temporada of temporadasDisponibles" [ngValue]="temporada">
+                Temporada {{ temporada }}
+              </option>
+            </select>
+          </label>
+
+          <button class="season-clear-btn" type="button" (click)="limpiarFiltroTemporada()" [disabled]="loading || temporadaSeleccionada === null">
+            Limpiar filtro
+          </button>
+        </div>
+
+        <div class="table-wrap" *ngIf="partidos.length; else sinPartidos">
+          <table>
+            <thead>
+              <tr>
+                <th *ngIf="isAdmin">ID</th>
+                <th>Fecha</th>
+                <th>Competición</th>
+                <th>Temporada</th>
+                <th>Local</th>
+                <th>Visitante</th>
+                <th>Resultado</th>
+                <th>Detalles</th>
+              </tr>
+            </thead>
+
+            <tbody>
+              <tr *ngFor="let partido of partidos">
+                <td *ngIf="isAdmin">{{ partido.id }}</td>
+                <td>{{ partido.fecha | date:'dd/MM/yyyy HH:mm' }}</td>
+                <td>{{ partido.nombreCompeticion }}</td>
+                <td>{{ partido.temporada || 'No disponible' }}</td>
+                <td>{{ getLocalName(partido) }}</td>
+                <td>{{ getVisitorName(partido) }}</td>
+                <td>{{ formatMatchResult(partido) }}</td>
+                <td>
+                  <button class="mini-btn" (click)="verDetalles(partido)">Detalles</button>
+                </td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+
+        <nav class="pagination-bar" *ngIf="partidos.length">
+          <button class="pagination-btn" (click)="pageChange(0)" [disabled]="currentPage === 0 || loading"
+            title="Primera página">««</button>
+          <button class="pagination-btn" (click)="pageChange(currentPage - 1)" [disabled]="currentPage === 0 || loading"
+            title="Página anterior">«</button>
+
+          <button class="pagination-btn" *ngIf="getPages().length > 0 && getPages()[0] > 0"
+            (click)="pageChange(getPages()[0] - 1)" [disabled]="loading">...</button>
+
+          <button class="pagination-btn" *ngFor="let p of getPages()" [class.active]="p === currentPage"
+            (click)="pageChange(p)" [disabled]="loading">
+            {{ p + 1 }}
+          </button>
+
+          <button class="pagination-btn"
+            *ngIf="getPages().length > 0 && getPages()[getPages().length - 1] < totalPages - 1"
+            (click)="pageChange(getPages()[getPages().length - 1] + 1)" [disabled]="loading">...</button>
+
+          <button class="pagination-btn" (click)="pageChange(currentPage + 1)"
+            [disabled]="currentPage >= totalPages - 1 || loading" title="Página siguiente">»</button>
+          <button class="pagination-btn" (click)="pageChange(totalPages - 1)"
+            [disabled]="currentPage >= totalPages - 1 || loading" title="Última página">»»</button>
+
+          <span class="pagination-info">{{ (currentPage + 1) }} / {{ totalPages }}</span>
+        </nav>
+
+        <ng-template #sinPartidos>
+          <div class="empty-card">
+            <div class="empty-icon">⚽</div>
+            <h3>No hay partidos cargados</h3>
+            <p>Usa la pestaña ADMIN para importar partidos desde la API externa.</p>
+          </div>
+        </ng-template>
+      </article>
+
+      <aside class="sidebar-stack">
+        <article class="panel-card">
+          <h3>Partidos de un equipo</h3>
+
+          <div class="form-grid single search-suggest-grid">
+            <div class="suggestions-field">
+              <input
+                type="text"
+                [(ngModel)]="filtroEquipoNombre"
+                (input)="onNombreEquipoInput()"
+                (focus)="onNombreEquipoFocus()"
+                (blur)="ocultarSugerenciasConRetraso()"
+                (keydown.enter)="cargarPartidosEquipo()"
+                autocomplete="off"
+                placeholder="Nombre equipo"
+              />
+
+              <div class="suggestions-dropdown" *ngIf="mostrarSugerenciasEquipos">
+                <button
+                  type="button"
+                  class="suggestion-option"
+                  *ngFor="let equipo of sugerenciasEquipos"
+                  (mousedown)="seleccionarSugerenciaEquipo(equipo)"
+                >
+                  <span class="suggestion-logo-wrap">
+                    <img
+                      *ngIf="equipo.logoEquipo"
+                      class="suggestion-logo"
+                      [src]="equipo.logoEquipo"
+                      [alt]="'Logo de ' + equipo.nombreEquipo"
+                    />
+                    <span *ngIf="!equipo.logoEquipo" class="suggestion-logo-fallback">
+                      {{ equipo.nombreEquipo.charAt(0).toUpperCase() }}
+                    </span>
+                  </span>
+                  <strong>{{ equipo.nombreEquipo }}</strong>
+                </button>
+              </div>
+            </div>
+
+            <button (click)="cargarPartidosEquipo()" [disabled]="loading">Consultar</button>
+          </div>
+
+          <p class="muted" *ngIf="partidosEquipo.length">
+            {{ partidosEquipo.length }} partido(s) encontrados en la tabla principal.
+          </p>
+        </article>
+      </aside>
+    </section>
+  </main>
+</div>

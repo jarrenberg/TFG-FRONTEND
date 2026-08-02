@@ -1,0 +1,337 @@
+<div class="dashboard-shell">
+  <header class="topbar">
+    <div class="brand">
+      <div class="brand-icon">↗</div>
+      <div>
+        <h1 style="font-size: 40px;">GiorGioBet</h1>
+      </div>
+    </div>
+
+    <div class="nav-actions">
+      <button routerLink="/dashboard/partidos">Partidos</button>
+      <button routerLink="/dashboard/stats">Estadísticas</button>
+      <button *ngIf="session?.role === 'USER'" routerLink="/dashboard/premium">Premium</button>
+      <button *ngIf="session?.role === 'ADMIN'" class="active-top" routerLink="/dashboard/admin">ADMIN</button>
+      <div class="user-menu" *ngIf="session">
+        <button type="button" class="user-menu-button">
+          {{ session.username }} · {{ session.role }} <span>▾</span>
+        </button>
+
+        <div class="user-dropdown">
+          <button type="button" [routerLink]="['/dashboard', session.username]">Info de la cuenta</button>
+          <button type="button" [routerLink]="['/dashboard', session.username, 'favoritos']">Favoritos</button>
+          <button type="button" (click)="logout()">Cerrar Sesión</button>
+        </div>
+      </div>
+    </div>
+  </header>
+
+  <main class="container">
+    <section class="messages">
+      <div class="success-box" *ngIf="successMessage">{{ successMessage }}</div>
+      <div class="error-box" *ngIf="errorMessage">{{ errorMessage }}</div>
+      <div class="hint-box" *ngIf="loading">Procesando petición contra el backend...</div>
+    </section>
+
+    <section class="content-grid" *ngIf="activeTab === 'partidos'">
+      <article class="panel-card wide-card">
+        <div class="panel-header">
+          <div>
+            <span class="eyebrow">GET /api/v1/partidos</span>
+            <h3>Listado de partidos</h3>
+          </div>
+          <button class="secondary-btn" (click)="cargarPartidos()" [disabled]="loading">Recargar</button>
+        </div>
+
+        <div class="table-wrap" *ngIf="partidos.length; else sinPartidos">
+          <table>
+            <thead>
+              <tr>
+                <th *ngIf="session?.role === 'ADMIN'">ID</th>
+                <th>Fecha</th>
+                <th>Competición</th>
+                <th>Local</th>
+                <th>Visitante</th>
+                <th>Resultado</th>
+                <th></th>
+              </tr>
+            </thead>
+
+            <tbody>
+              <tr *ngFor="let partido of partidos">
+                <td *ngIf="session?.role === 'ADMIN'">{{ partido.id }}</td>
+                <td>{{ partido.fecha | date:'short' }}</td>
+                <td>{{ partido.nombreCompeticion }}</td>
+                <td>{{ partido.equipoLocal?.nombreEquipo || partido.local || partido.idEquipoLocal }}</td>
+                <td>{{ partido.equipoVisitante?.nombreEquipo || partido.visitante || partido.idEquipoVisitante }}</td>
+                <td>{{ formatMatchResult(partido) }}</td>
+                <td>
+                  <button *ngIf="session?.role === 'ADMIN'" class="mini-btn"
+                    (click)="editarDesdeTabla(partido)">Editar</button>
+                </td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+
+        <ng-template #sinPartidos>
+          <div class="empty-card">
+            <div class="empty-icon">⚽</div>
+            <h3>No hay partidos cargados</h3>
+            <p>Usa la pestaña ADMIN / PREMIUM para importar partidos desde la API externa.</p>
+          </div>
+        </ng-template>
+      </article>
+
+      <aside class="sidebar-stack">
+        <article class="panel-card">
+          <span class="eyebrow">GET /api/v1/partidos/&#123;id&#125;</span>
+          <h3>Buscar partido por ID</h3>
+
+          <div class="form-grid single">
+            <input type="number" [(ngModel)]="filtroPartidoId" placeholder="ID partido" />
+            <button (click)="buscarPartidoPorId()" [disabled]="loading">Buscar</button>
+          </div>
+
+          <pre *ngIf="partidoDetalle">{{ partidoDetalle | json }}</pre>
+        </article>
+
+        <article class="panel-card">
+          <span class="eyebrow">GET /api/v1/equipos/&#123;id&#125;/partidos</span>
+          <h3>Partidos de un equipo</h3>
+
+          <div class="form-grid single">
+            <input type="number" [(ngModel)]="filtroEquipoId" placeholder="ID equipo" />
+            <button (click)="cargarPartidosEquipo()" [disabled]="loading">Consultar</button>
+          </div>
+
+          <p class="muted" *ngIf="partidosEquipo.length">
+            {{ partidosEquipo.length }} partido(s) encontrados.
+          </p>
+        </article>
+      </aside>
+    </section>
+
+    <section class="premium-locked-card" *ngIf="activeTab === 'estadisticas' && !isAdminOrPremium">
+      <div class="locked-preview" aria-hidden="true">
+        <article></article>
+        <article></article>
+        <article></article>
+      </div>
+      <div class="locked-content">
+        <span class="locked-icon">🔒</span>
+        <span class="eyebrow">Función premium</span>
+        <h3>Las predicciones y estadísticas son una función Premium</h3>
+        <p>Actualiza tu cuenta para consultar estadísticas globales, estadísticas por equipo y predicciones.</p>
+        <button routerLink="/dashboard/premium">Ver planes Premium</button>
+      </div>
+    </section>
+
+    <section class="content-grid" *ngIf="activeTab === 'estadisticas' && isAdminOrPremium">
+      <article class="panel-card">
+        <span class="eyebrow">GET /api/v1/estadisticas/global</span>
+        <h3>Estadísticas globales</h3>
+
+        <div class="stats-grid" *ngIf="estadisticasGlobales">
+          <article>
+            <p>Media goles/partido</p>
+            <strong>{{ estadisticasGlobales.mediaGolesPorPartidoGlobal | number:'1.2-2' }}</strong>
+          </article>
+
+          <article>
+            <p>Promedio por equipo</p>
+            <strong>{{ estadisticasGlobales.promedioMediaGolesPorEquipo | number:'1.2-2' }}</strong>
+          </article>
+
+          <article>
+            <p>Partidos con +1 gol</p>
+            <strong>{{ estadisticasGlobales.porcentajePartidosConMinimoUnGol | number:'1.2-2' }}%</strong>
+          </article>
+        </div>
+      </article>
+
+      <article class="panel-card">
+        <span class="eyebrow">GET /api/v1/estadisticas/equipos/&#123;id&#125;</span>
+        <h3>Estadísticas por equipo</h3>
+
+        <div class="form-grid two">
+          <input type="number" [(ngModel)]="filtroEquipoId" placeholder="ID equipo" />
+          <button (click)="cargarEstadisticasEquipo()" [disabled]="loading">Consultar</button>
+        </div>
+
+        <div class="form-grid two">
+          <input type="text" [(ngModel)]="filtroEquipoNombre" placeholder="Nombre equipo" />
+          <button (click)="cargarEstadisticasEquipoPorNombre()" [disabled]="loading">Buscar por nombre</button>
+        </div>
+
+        <div class="media-box" *ngIf="estadisticasEquipo">
+          <div>
+            <p>{{ estadisticasEquipo.nombreEquipo }} · ID {{ estadisticasEquipo.idEquipo }}</p>
+            <strong>{{ estadisticasEquipo.mediaGolesPorPartido | number:'1.2-2' }} goles/partido</strong>
+          </div>
+        </div>
+
+        <div class="stats-grid" *ngIf="estadisticasEquipo">
+          <article>
+            <p>Victorias</p>
+            <strong class="success">{{ estadisticasEquipo.porcentajeVictorias }}%</strong>
+          </article>
+
+          <article>
+            <p>Empates</p>
+            <strong class="warning">{{ estadisticasEquipo.porcentajeEmpates }}%</strong>
+          </article>
+
+          <article>
+            <p>Derrotas</p>
+            <strong class="danger">{{ estadisticasEquipo.porcentajeDerrotas }}%</strong>
+          </article>
+        </div>
+      </article>
+    </section>
+
+    <section class="premium-locked-card" *ngIf="activeTab === 'prediccion' && !isAdminOrPremium">
+      <div class="locked-preview" aria-hidden="true">
+        <article></article>
+        <article></article>
+      </div>
+      <div class="locked-content">
+        <span class="locked-icon">🔒</span>
+        <span class="eyebrow">Función premium</span>
+        <h3>Las predicciones son una función Premium</h3>
+        <p>Actualiza tu cuenta para calcular probabilidades de victoria, derrota o empate.</p>
+        <button routerLink="/dashboard/premium">Ver planes Premium</button>
+      </div>
+    </section>
+
+    <section class="content-grid" *ngIf="activeTab === 'prediccion' && isAdminOrPremium">
+      <article class="panel-card wide-card">
+        <span class="eyebrow">GET /api/v1/predicciones?localId=&visitanteId=</span>
+        <h3>Predicción por IFD</h3>
+
+        <div class="form-grid three">
+          <input type="number" [(ngModel)]="prediccionLocalId" placeholder="ID equipo local" />
+          <input type="number" [(ngModel)]="prediccionVisitanteId" placeholder="ID equipo visitante" />
+          <button (click)="lanzarPrediccion()" [disabled]="loading">Predecir</button>
+        </div>
+
+        <div class="prediction-card" *ngIf="prediccion">
+          <h3>{{ prediccion.equipoLocal }} vs {{ prediccion.equipoVisitante }}</h3>
+          <p class="prediction-main">{{ prediccion.prediccion }}</p>
+
+          <div class="stats-grid">
+            <article>
+              <p>Local</p>
+              <strong>{{ prediccion.probabilidadVictoriaLocal }}</strong>
+            </article>
+
+            <article>
+              <p>Empate</p>
+              <strong>{{ prediccion.probabilidadEmpate }}</strong>
+            </article>
+
+            <article>
+              <p>Visitante</p>
+              <strong>{{ prediccion.probabilidadVictoriaVisitante }}</strong>
+            </article>
+          </div>
+        </div>
+      </article>
+    </section>
+
+    <section class="content-grid" *ngIf="activeTab === 'admin'">
+      <article class="panel-card wide-card">
+        <h3>Crear, actualizar o eliminar partido</h3>
+
+        <div class="form-grid three">
+          <label>
+            ID partido
+            <input type="number" [(ngModel)]="partidoForm.id" />
+          </label>
+
+          <label>
+            Fecha
+            <input type="datetime-local" [(ngModel)]="partidoForm.fecha" />
+          </label>
+
+          <label>
+            Competición
+            <input [(ngModel)]="partidoForm.nombreCompeticion" />
+          </label>
+
+          <label>
+            País
+            <input [(ngModel)]="partidoForm.pais" />
+          </label>
+
+          <label>
+            Estadio
+            <input [(ngModel)]="partidoForm.nombreEstadio" />
+          </label>
+
+          <label>
+            ID equipo local
+            <input type="number" [(ngModel)]="partidoForm.idEquipoLocal" />
+          </label>
+
+          <label>
+            ID equipo visitante
+            <input type="number" [(ngModel)]="partidoForm.idEquipoVisitante" />
+          </label>
+
+          <label>
+            Goles local HT
+            <input type="number" [(ngModel)]="partidoForm.golesLocalHalftime" />
+          </label>
+
+          <label>
+            Goles visitante HT
+            <input type="number" [(ngModel)]="partidoForm.golesVisitanteHalftime" />
+          </label>
+
+          <label>
+            Goles local final
+            <input type="number" [(ngModel)]="partidoForm.golesLocalFinal" />
+          </label>
+
+          <label>
+            Goles visitante final
+            <input type="number" [(ngModel)]="partidoForm.golesVisitanteFinal" />
+          </label>
+        </div>
+
+        <div class="button-row">
+          <button (click)="guardarPartido()" [disabled]="loading">Crear</button>
+          <button (click)="actualizarPartido()" [disabled]="loading">Actualizar</button>
+          <button class="danger-btn" (click)="eliminarPartido()" [disabled]="loading">Eliminar</button>
+          <button class="secondary-btn" (click)="resetFormulario()">Limpiar</button>
+        </div>
+      </article>
+
+      <aside class="sidebar-stack">
+        <article class="panel-card">
+          <h3>Importar / exportar</h3>
+          <p class="muted">Requiere rol ADMIN o PREMIUM.</p>
+
+          <div class="form-grid single">
+            <label class="field-label" for="codigoLiga">Código de liga</label>
+            <select id="codigoLiga" [(ngModel)]="codigoLiga">
+              <option value="140">140 - LaLiga</option>
+              <option value="4335">4335 - Liga alternativa</option>
+            </select>
+
+            <label class="field-label" for="anyoImportacion">Año</label>
+            <input id="anyoImportacion" [(ngModel)]="anyo" placeholder="Año. Ej: 2023" />
+
+            <p class="muted small-note">Solo se permiten los códigos de liga 140 o 4335.</p>
+
+            <button (click)="importarPartidos()" [disabled]="loading">Importar</button>
+            <button (click)="exportarPartidos()" [disabled]="loading">Exportar</button>
+          </div>
+
+          <pre *ngIf="respuestaAdmin">{{ respuestaAdmin }}</pre>
+        </article>
+      </aside>
+    </section>
+  </main>
+</div>

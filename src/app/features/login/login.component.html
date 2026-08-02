@@ -1,0 +1,67 @@
+<div class="auth-shell">
+  <header class="topbar">
+    <div class="brand">
+      <div class="brand-icon">↗</div>
+      <div>
+        <h1>GiorGioBet</h1>
+        <p>La Liga Insights</p>
+      </div>
+    </div>
+  </header>
+
+  <main class="auth-content">
+    <section class="hero-card">
+      <h2>Análisis de partidos y predicción de resultados de fútbol</h2>
+      <p>
+        Consulta partidos, compara estadísticas y obtén predicciones orientativas para tomar decisiones más informadas
+        antes de cada encuentro.
+      </p>
+
+      <div class="hero-metrics">
+        <article>
+          <strong>Análisis</strong>
+          <span>Estadísticas de equipos y partidos</span>
+        </article>
+        <article>
+          <strong>Predicción</strong>
+          <span>Estimación de posibles resultados</span>
+        </article>
+        <article>
+          <strong>Decisión</strong>
+          <span>Información clara para apostar mejor</span>
+        </article>
+      </div>
+    </section>
+
+    <section class="login-card">
+      <div class="login-header">
+        <h3>Bienvenida de nuevo</h3>
+        <p>Usa tu usuario o email y tu contraseña.</p>
+      </div>
+
+      <form [formGroup]="form" (ngSubmit)="onSubmit()" class="login-form">
+        <label>
+          <span>Usuario o email</span>
+          <input type="text" formControlName="usernameOrEmail" placeholder="ejemplo@correo.com" />
+        </label>
+
+        <label>
+          <span>Contraseña</span>
+          <input type="password" formControlName="password" placeholder="••••••••" />
+        </label>
+
+        <div class="error-box" *ngIf="errorMessage">
+          {{ errorMessage }}
+        </div>
+
+        <button type="submit" [disabled]="loading || form.invalid">
+          {{ loading ? 'Entrando...' : 'INICIAR SESIÓN' }}
+        </button>
+      </form>
+
+      <div class="login-footer">
+        <p>¿Aún no tienes cuenta? <a routerLink="/registro">Crear usuario</a>.</p>
+      </div>
+    </section>
+  </main>
+</div>

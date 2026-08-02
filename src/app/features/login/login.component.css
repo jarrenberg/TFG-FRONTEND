@@ -1,0 +1,247 @@
+:host {
+  display: block;
+}
+
+.auth-shell {
+  min-height: 100vh;
+  color: #f9fafb;
+}
+
+.topbar {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 1.5rem;
+  padding: 1.25rem 2rem;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+  background: rgba(17, 24, 39, 0.78);
+  backdrop-filter: blur(10px);
+}
+
+.brand {
+  display: flex;
+  align-items: center;
+  gap: 0.9rem;
+}
+
+.brand-icon {
+  width: 46px;
+  height: 46px;
+  display: grid;
+  place-items: center;
+  border-radius: 14px;
+  background: linear-gradient(135deg, #eab308, #ca8a04);
+  color: #111827;
+  font-size: 1.4rem;
+  font-weight: 800;
+}
+
+.brand h1 {
+  margin: 0;
+  font-size: 1.3rem;
+  color: #facc15;
+}
+
+.brand p {
+  margin: 0.15rem 0 0;
+  color: #d1d5db;
+  font-size: 0.9rem;
+}
+
+.topbar nav {
+  display: flex;
+  align-items: center;
+  gap: 1rem;
+  flex-wrap: wrap;
+}
+
+.topbar nav a {
+  color: #e5e7eb;
+  text-decoration: none;
+}
+
+.premium-chip {
+  padding: 0.65rem 1rem;
+  border-radius: 999px;
+  color: #111827;
+  font-weight: 700;
+}
+
+.auth-content {
+  width: min(1180px, calc(100% - 2rem));
+  margin: 0 auto;
+  padding: 3rem 0;
+  display: grid;
+  grid-template-columns: 1.2fr 0.9fr;
+  gap: 2rem;
+  align-items: stretch;
+}
+
+.hero-card,
+.login-card {
+  border: 1px solid rgba(255, 255, 255, 0.08);
+  border-radius: 24px;
+  background: rgba(31, 41, 55, 0.82);
+  box-shadow: 0 24px 60px rgba(0, 0, 0, 0.35);
+}
+
+.hero-card {
+  padding: 2.5rem;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+}
+
+.eyebrow {
+  display: inline-flex;
+  width: fit-content;
+  padding: 0.4rem 0.75rem;
+  border-radius: 999px;
+  background: rgba(250, 204, 21, 0.12);
+  color: #facc15;
+  font-size: 0.75rem;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  font-weight: 700;
+}
+
+.hero-card h2 {
+  margin: 1rem 0;
+  font-size: clamp(2rem, 4vw, 3.4rem);
+  line-height: 1.1;
+}
+
+.hero-card p {
+  margin: 0;
+  color: #d1d5db;
+  font-size: 1.05rem;
+  line-height: 1.7;
+  max-width: 52ch;
+}
+
+.hero-metrics {
+  margin-top: 2rem;
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 1rem;
+}
+
+.hero-metrics article {
+  padding: 1rem;
+  border-radius: 18px;
+  background: rgba(17, 24, 39, 0.65);
+  border: 1px solid rgba(250, 204, 21, 0.12);
+}
+
+.hero-metrics strong,
+.hero-metrics span {
+  display: block;
+}
+
+.hero-metrics strong {
+  color: #facc15;
+  margin-bottom: 0.45rem;
+}
+
+.hero-metrics span {
+  color: #e5e7eb;
+}
+
+.login-card {
+  padding: 2rem;
+}
+
+.login-header h3 {
+  margin: 0.9rem 0 0.35rem;
+  font-size: 1.8rem;
+}
+
+.login-header p,
+.login-footer p {
+  color: #9ca3af;
+  line-height: 1.6;
+}
+
+.login-form {
+  margin-top: 1.5rem;
+  display: grid;
+  gap: 1rem;
+}
+
+.login-form label {
+  display: grid;
+  gap: 0.5rem;
+}
+
+.login-form span {
+  color: #e5e7eb;
+  font-weight: 600;
+}
+
+.login-form input {
+  height: 52px;
+  border: 1px solid rgba(255, 255, 255, 0.08);
+  border-radius: 14px;
+  background: rgba(17, 24, 39, 0.85);
+  color: #f9fafb;
+  padding: 0 1rem;
+  font-size: 1rem;
+  outline: none;
+  transition: border-color 0.2s ease, box-shadow 0.2s ease;
+}
+
+.login-form input:focus {
+  border-color: rgba(250, 204, 21, 0.75);
+  box-shadow: 0 0 0 4px rgba(250, 204, 21, 0.12);
+}
+
+.login-form button {
+  height: 54px;
+  border: none;
+  border-radius: 14px;
+  background: linear-gradient(135deg, #f59e0b, #eab308);
+  color: #111827;
+  font-weight: 800;
+  letter-spacing: 0.04em;
+  cursor: pointer;
+  transition: transform 0.2s ease, opacity 0.2s ease;
+}
+
+.login-form button:hover:not(:disabled) {
+  transform: translateY(-1px);
+}
+
+.login-form button:disabled {
+  opacity: 0.7;
+  cursor: not-allowed;
+}
+
+.error-box {
+  border-radius: 14px;
+  padding: 0.95rem 1rem;
+  background: rgba(127, 29, 29, 0.28);
+  color: #fecaca;
+  border: 1px solid rgba(248, 113, 113, 0.28);
+}
+
+.login-footer a {
+  color: #facc15;
+}
+
+@media (max-width: 960px) {
+  .auth-content {
+    grid-template-columns: 1fr;
+  }
+}
+
+@media (max-width: 760px) {
+  .topbar {
+    flex-direction: column;
+    align-items: flex-start;
+    padding: 1.25rem;
+  }
+
+  .hero-metrics {
+    grid-template-columns: 1fr;
+  }
+}

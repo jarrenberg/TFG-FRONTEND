@@ -1,0 +1,223 @@
+<div class="dashboard-shell">
+  <header class="topbar">
+    <div class="brand">
+      <div class="brand-icon">↗</div>
+      <div>
+        <h1 style="font-size: 40px;">GiorGioBet</h1>
+      </div>
+    </div>
+
+    <div class="nav-actions">
+      <button routerLink="/dashboard/partidos">Partidos</button>
+      <button class="active-top" routerLink="/dashboard/stats">Estadísticas</button>
+      <button *ngIf="session?.role === 'USER'" routerLink="/dashboard/premium">Premium</button>
+      <button *ngIf="isAdmin" routerLink="/dashboard/admin">ADMIN</button>
+      <div class="user-menu" *ngIf="session">
+        <button type="button" class="user-menu-button">
+          {{ session.username }} · {{ session.role }} <span>▾</span>
+        </button>
+
+        <div class="user-dropdown">
+          <button type="button" [routerLink]="['/dashboard', session.username]">Info de la cuenta</button>
+          <button type="button" [routerLink]="['/dashboard', session.username, 'favoritos']">Favoritos</button>
+          <button type="button" (click)="logout()">Cerrar Sesión</button>
+        </div>
+      </div>
+    </div>
+  </header>
+
+  <main class="container stats-page-container">
+    <section class="messages">
+      <div class="success-box" *ngIf="successMessage">{{ successMessage }}</div>
+      <div class="error-box" *ngIf="errorMessage">{{ errorMessage }}</div>
+      <div class="hint-box" *ngIf="loading">Procesando petición contra el backend...</div>
+    </section>
+
+    <section class="premium-locked-card" *ngIf="!isPremiumOrAdmin">
+      <div class="locked-preview" aria-hidden="true">
+        <article></article>
+        <article></article>
+        <article></article>
+      </div>
+      <div class="locked-content">
+        <span class="locked-icon">🔒</span>
+        <span class="eyebrow">Función premium</span>
+        <h3>Las predicciones y estadísticas avanzadas son una función Premium</h3>
+        <p>Actualiza tu cuenta a Premium para consultar estadísticas globales, estadísticas por equipo, golaveras, rendimiento local/visitante y predicciones.</p>
+        <button routerLink="/dashboard/premium">Ver planes Premium</button>
+      </div>
+    </section>
+
+    <section class="content-grid stats-page-grid" *ngIf="isPremiumOrAdmin">
+      <article class="panel-card global-stats-card">
+        <h2>Estadísticas globales</h2>
+        <div class="stats-grid global-main-grid" *ngIf="estadisticasGlobales">
+          <article>
+            <p>Partidos</p>
+            <strong>{{ estadisticasGlobales.totalPartidos ?? 0 }}</strong>
+          </article>
+
+          <article>
+            <p>Goles totales</p>
+            <strong>{{ estadisticasGlobales.totalGoles ?? 0 }}</strong>
+          </article>
+
+          <article>
+            <p>Media goles/partido</p>
+            <strong>{{ estadisticasGlobales.mediaGolesPorPartidoGlobal | number:'1.2-2' }}</strong>
+          </article>
+
+          <article>
+            <p>Promedio por equipo</p>
+            <strong>{{ estadisticasGlobales.promedioMediaGolesPorEquipo | number:'1.2-2' }}</strong>
+          </article>
+        </div>
+
+        <div class="stats-grid global-extra-grid" *ngIf="estadisticasGlobales">
+          <article>
+            <p>Goles locales</p>
+            <strong>{{ estadisticasGlobales.totalGolesLocales ?? 0 }}</strong>
+            <span>{{ (estadisticasGlobales.mediaGolesLocalesPorPartido ?? 0) | number:'1.2-2' }} por partido</span>
+          </article>
+
+          <article>
+            <p>Goles visitantes</p>
+            <strong>{{ estadisticasGlobales.totalGolesVisitantes ?? 0 }}</strong>
+            <span>{{ (estadisticasGlobales.mediaGolesVisitantesPorPartido ?? 0) | number:'1.2-2' }} por partido</span>
+          </article>
+
+          <article>
+            <p>Victorias locales</p>
+            <strong class="success">{{ (estadisticasGlobales.porcentajeVictoriasLocales ?? 0) | number:'1.2-2' }}%</strong>
+          </article>
+
+          <article>
+            <p>Victorias visitantes</p>
+            <strong class="success">{{ (estadisticasGlobales.porcentajeVictoriasVisitantes ?? 0) | number:'1.2-2' }}%</strong>
+          </article>
+
+          <article>
+            <p>Empates</p>
+            <strong class="warning">{{ (estadisticasGlobales.porcentajeEmpates ?? 0) | number:'1.2-2' }}%</strong>
+          </article>
+
+          <article>
+            <p>Partidos con +1 gol</p>
+            <strong>{{ estadisticasGlobales.porcentajePartidosConMinimoUnGol | number:'1.2-2' }}%</strong>
+          </article>
+
+          <article>
+            <p>Ambos marcan</p>
+            <strong>{{ (estadisticasGlobales.porcentajeAmbosMarcan ?? 0) | number:'1.2-2' }}%</strong>
+          </article>
+
+          <article>
+            <p>Más de 2.5 goles</p>
+            <strong>{{ (estadisticasGlobales.porcentajeMasDosCincoGoles ?? 0) | number:'1.2-2' }}%</strong>
+          </article>
+        </div>
+
+        <div class="highlight-grid" *ngIf="estadisticasGlobales">
+          <article>
+            <span>Equipo más goleador</span>
+            <strong>{{ estadisticasGlobales.equipoMasGoleador || 'Sin datos' }}</strong>
+            <p>{{ estadisticasGlobales.golesEquipoMasGoleador ?? 0 }} goles</p>
+          </article>
+
+          <article>
+            <span>Equipo menos goleado</span>
+            <strong>{{ estadisticasGlobales.equipoMenosGoleado || 'Sin datos' }}</strong>
+            <p>{{ estadisticasGlobales.golesContraEquipoMenosGoleado ?? 0 }} goles encajados</p>
+          </article>
+
+          <article>
+            <span>Mejor golaveras</span>
+            <strong>{{ estadisticasGlobales.equipoMejorGolaveras || 'Sin datos' }}</strong>
+            <p>{{ estadisticasGlobales.mejorGolaveras ?? 0 }}</p>
+          </article>
+
+          <article>
+            <span>Peor golaveras</span>
+            <strong>{{ estadisticasGlobales.equipoPeorGolaveras || 'Sin datos' }}</strong>
+            <p>{{ estadisticasGlobales.peorGolaveras ?? 0 }}</p>
+          </article>
+        </div>
+      </article>
+
+      <article class="panel-card team-search-card">
+        <h3>Estadísticas por equipo</h3>
+        <p class="muted">Busca un equipo y entra en su detalle para ver golaveras, forma, rachas, local/visitante y partidos paginados.</p>
+
+        <div class="form-grid two search-suggest-grid">
+          <div class="suggestions-field">
+            <input
+              type="text"
+              [(ngModel)]="filtroEquipoNombre"
+              (input)="onNombreEquipoInput()"
+              (focus)="onNombreEquipoFocus()"
+              (blur)="ocultarSugerenciasConRetraso()"
+              (keydown.enter)="cargarEstadisticasEquipoPorNombre()"
+              autocomplete="off"
+              placeholder="Nombre equipo"
+            />
+
+            <div class="suggestions-dropdown" *ngIf="mostrarSugerencias">
+              <button
+                type="button"
+                class="suggestion-option"
+                *ngFor="let equipo of sugerenciasFiltradas"
+                (mousedown)="seleccionarSugerencia(equipo)"
+              >
+                <span class="suggestion-logo-wrap">
+                  <img
+                    *ngIf="equipo.logoEquipo"
+                    class="suggestion-logo"
+                    [src]="equipo.logoEquipo"
+                    [alt]="'Logo de ' + equipo.nombreEquipo"
+                  />
+                  <span *ngIf="!equipo.logoEquipo" class="suggestion-logo-fallback">
+                    {{ equipo.nombreEquipo.charAt(0).toUpperCase() }}
+                  </span>
+                </span>
+                <span>
+                  <strong>{{ equipo.nombreEquipo }}</strong>
+                </span>
+              </button>
+            </div>
+          </div>
+
+          <button (click)="cargarEstadisticasEquipoPorNombre()" [disabled]="loading">Buscar por nombre</button>
+        </div>
+
+        <div class="media-box" *ngIf="estadisticasEquipo">
+          <div>
+            <p>{{ estadisticasEquipo.nombreEquipo }} · ID {{ estadisticasEquipo.idEquipo }}</p>
+            <strong>{{ estadisticasEquipo.mediaGolesPorPartido | number:'1.2-2' }} goles/partido</strong>
+          </div>
+        </div>
+
+        <div class="stats-grid" *ngIf="estadisticasEquipo">
+          <article>
+            <p>Victorias</p>
+            <strong class="success">{{ estadisticasEquipo.porcentajeVictorias | number:'1.2-2' }}%</strong>
+          </article>
+
+          <article>
+            <p>Empates</p>
+            <strong class="warning">{{ estadisticasEquipo.porcentajeEmpates | number:'1.2-2' }}%</strong>
+          </article>
+
+          <article>
+            <p>Derrotas</p>
+            <strong class="danger">{{ estadisticasEquipo.porcentajeDerrotas | number:'1.2-2' }}%</strong>
+          </article>
+
+          <article>
+            <p>Golaveras</p>
+            <strong>{{ estadisticasEquipo.golaveras ?? 0 }}</strong>
+          </article>
+        </div>
+      </article>
+    </section>
+  </main>
+</div>
